@@ -2591,6 +2591,24 @@ Object.assign(LAYOUTS, {
       txt(c, fill(s.texts.n2), 1250, 985, UIF(36, 600), '#1E1E1E', fade(t, t2 + 0.4, 0.6), { k: 'n2' });
     }
   },
+  edsolo: {
+    name: '신랑 또는 신부 소개 (사진 두 장 + 이름)', slots: 2, weight: 6,
+    fields: [['label', '작은 글씨', 'GROOM'], ['name', '영문 이름', '{GROOM}'], ['sub', '아래 작은 이름', '{신랑}']],
+    opts: [['flip', '사진 오른쪽 · 글씨 왼쪽 (신부용)', false], ['bw', '흑백', false]],
+    cap: () => [960, 1010, 'light'],
+    draw(c, s, t, d) {
+      bg(c, '#FFFFFF');
+      const fl = s.opts.flip, n = autoN(s, 2), X = x => fl ? W - x : x;
+      const A = n > 1 ? [150, 110, 560, 860] : [230, 110, 660, 860], B = [760, 300, 400, 560];
+      c.save(); c.globalAlpha = fade(t, 0.1, 0.9); cover(c, s, 0, fl ? X(A[0]) - A[2] : A[0], A[1], A[2], A[3], t, { bw: s.opts.bw, zoom: kb(t, d, 0.035) }); c.restore();
+      if (n > 1) { c.save(); c.globalAlpha = fade(t, 0.7, 0.9); cover(c, s, 1, fl ? X(B[0]) - B[2] : B[0], B[1], B[2], B[3], t, { bw: s.opts.bw, zoom: kb(t, d, 0.035) }); c.restore(); }
+      const tx = n > 1 ? X(1540) : X(1360);
+      txt(c, fill(s.texts.label), tx, 455, F.serif(30, 600, false), '#9A7B4F', fade(t, 0.9, 0.8), { k: 'label', sp: 10 });
+      txt(c, fill(s.texts.name), tx, 545, F.serif(70, 400, true), '#1E1E1E', fade(t, 1.2, 0.9), { k: 'name', rise: 10 });
+      const ra = fade(t, 1.6, 0.8); if (ra > 0) { c.save(); c.globalAlpha = ra * 0.45; c.fillStyle = '#9A7B4F'; c.fillRect(tx - 30 * ra, 600, 60 * ra, 1.5); c.restore(); }
+      txt(c, fill(s.texts.sub), tx, 652, UIF(28, 400), '#6E6862', fade(t, 1.8, 0.8), { k: 'sub', sp: 4 });
+    }
+  },
   edtext: {
     name: '작은 고딕 문구', slots: 0, weight: 5,
     fields: [['head', '맨 위 이름 (비워두면 없음)', '{GROOM} & {BRIDE}'], ['text', '문구', '저희의 소중한 순간을 함께해 주셔서\n진심으로 감사드립니다.', true]],
@@ -2617,7 +2635,7 @@ Object.assign(LAYOUTS, {
 });
 CATS[0][1].push('boldtype', 'bigscript', 'edtitle', 'edtitle2', 'edtext');
 CATS[1][1].push('introcard', 'sidephoto', 'centercap', 'bigword');
-CATS[2][1].push('roundphotos', 'edphoto', 'edbooth', 'ednames');
+CATS[2][1].push('roundphotos', 'edphoto', 'edbooth', 'ednames', 'edsolo');
 CATS[4][1].push('thankyou');
 ['bigscript', 'centercap', 'edtitle', 'edtitle2', 'bigword'].forEach(k => { LAYOUTS[k].bgHidden = true; });
 /* ---------------- mood-matched extra scenes for every type ---------------- */
