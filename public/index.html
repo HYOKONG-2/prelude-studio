@@ -896,7 +896,7 @@ const LAYOUTS = {
   profile: {
     name: '소개 카드 · 신랑', slots: 1, weight: 12,
     fields: [['eyebrow', '필기체 머리말', 'Groom'], ['title', '제목', '신랑 {신랑}'], ['line1', '소개 1', '다정하고 듬직한 사람'], ['line2', '소개 2', '말보다 행동으로 보여주는 사람'], ['line3', '소개 3', '']],
-    opts: [['flip', '사진 오른쪽', false], ['bw', '흑백', false]],
+    opts: [['flip', '사진 오른쪽', false], ['bw', '흑백', false], ['soft', '사진 끝 그라데이션 · 글씨 천천히', false]],
     cap: s => [s.opts.flip ? 520 : 1400, 1010, 'light'],
     draw(c, s, t, d) {
       bg(c, PAPER);
@@ -904,6 +904,22 @@ const LAYOUTS = {
       c.save(); c.globalAlpha = fade(t, 0, 1.1);
       cover(c, s, 0, flip ? 1040 : 0, 0, 880, H, t, { bw: s.opts.bw, zoom: kb(t, d, 0.04) });
       c.restore();
+      if (s.opts.soft) {
+        const e0 = flip ? 1040 : 880, gw = 260, g = c.createLinearGradient(flip ? e0 + gw : e0 - gw, 0, e0, 0);
+        g.addColorStop(0, 'rgba(251,250,248,0)'); g.addColorStop(1, PAPER);
+        c.fillStyle = g; c.fillRect(flip ? e0 : e0 - gw, 0, gw, H);
+        const tx = flip ? 830 : 1090, al = flip ? 'right' : 'left';
+        txt(c, fill(s.texts.eyebrow), tx, 380, F.script(104), WINE, fade(t, 0.9, 1.6), { align: al, k: 'eyebrow' });
+        txt(c, fill(s.texts.title), tx, 505, F.serif(88, 400, false), INK, fade(t, 1.6, 1.6), { align: al, rise: 14, k: 'title' });
+        const ra = fade(t, 2.3, 1.4), ts = getStyle('title'), rw = 90 * ra * ts.s;
+        if (ra > 0) { c.save(); c.globalAlpha = ra * 0.45; c.fillStyle = autoCol(INK); c.fillRect(flip ? tx + ts.x - rw : tx + ts.x, 580 + ts.y + 44 * (ts.s - 1), rw, 2); c.restore(); }
+        let n = 0;
+        ['line1', 'line2', 'line3'].forEach(k => {
+          const l = fill(s.texts[k]); if (!l) return;
+          txt(c, l, tx, 652 + n * 70, F.kr(42), '#45413E', fade(t, 2.8 + n * 0.8, 1.4), { align: al, rise: 10, k, sp: 2 }); n++;
+        });
+        return;
+      }
       const tx = flip ? 910 : 1010, al = flip ? 'right' : 'left';
       txt(c, fill(s.texts.eyebrow), tx, 320, F.script(76), WINE, fade(t, 0.6, 1.1), { align: al, k: 'eyebrow' });
       txt(c, fill(s.texts.title), tx, 428, F.kr(62, 700), INK, fade(t, 1.0, 1.0), { align: al, rise: 10, k: 'title' });
@@ -11948,7 +11964,7 @@ async function saveFile(blob, filename) {
   try {
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename;
     document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    setTimeout(() => URL.revokeObjectURL(a.href), 600000);
     return true;
   } catch (e) { toast('이 화면에서는 파일을 저장할 수 없어요'); return false; }
 }
