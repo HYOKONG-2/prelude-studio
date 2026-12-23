@@ -10554,6 +10554,209 @@ function normalize(p) {
   return p;
 }
 
+/* ================= 고객 요청 11: "부모님께 드리는 홈비디오" — VHS PLAY 화면, 하늘 Wedding day, 구겨진 종이 위 손글씨, 부모님 결혼 날짜, 아들·딸 소개, 화면을 반씩 채우는 사진 ================= */
+const HV = { paper: '#E7E6E1', ink: '#3A3936', sub: '#77736C', blue: '#2236C8', white: '#FFFFFF' };
+const HVH = px => `400 ${px}px "Nanum Pen Script", "Gaegu", sans-serif`;
+const HVS = px => `400 ${px}px "Gowun Batang", "Nanum Myeongjo", serif`;
+let hvPaperCv = null, hvSkyCv = null, hvLineCv = null;
+function hvPaperImg() { // crumpled paper, drawn once
+  if (hvPaperCv) return hvPaperCv;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+  x.fillStyle = HV.paper; x.fillRect(0, 0, W, H);
+  for (let i = 0; i < 160; i++) { // facets of the crumpled sheet
+    const cx = rnd(i, 3101) * W, cy = rnd(i, 3102) * H, r = 160 + rnd(i, 3103) * 380, a0 = rnd(i, 3104) * Math.PI * 2;
+    x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a0) * r, cy + Math.sin(a0) * r); x.lineTo(cx + Math.cos(a0 + 0.5 + rnd(i, 3105)) * r, cy + Math.sin(a0 + 0.5 + rnd(i, 3105)) * r); x.closePath();
+    x.fillStyle = i % 2 ? `rgba(255,255,255,${0.025 + 0.035 * rnd(i, 3106)})` : `rgba(70,65,55,${0.012 + 0.018 * rnd(i, 3107)})`; x.fill();
+  }
+  x.lineWidth = 1.2; for (let i = 0; i < 26; i++) { // fine creases
+    const sx = rnd(i, 3111) * W, sy = rnd(i, 3112) * H, a = rnd(i, 3113) * Math.PI, L = 200 + rnd(i, 3114) * 700;
+    x.strokeStyle = `rgba(255,255,255,${0.25 + 0.2 * rnd(i, 3115)})`; x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx + Math.cos(a) * L, sy + Math.sin(a) * L); x.stroke();
+    x.strokeStyle = 'rgba(90,85,75,.07)'; x.beginPath(); x.moveTo(sx + 2, sy + 2); x.lineTo(sx + Math.cos(a) * L + 2, sy + Math.sin(a) * L + 2); x.stroke();
+  }
+  for (let i = 0; i < 26000; i++) { x.fillStyle = rnd(i, 3121) > 0.5 ? 'rgba(255,255,255,.18)' : 'rgba(60,55,45,.07)'; x.fillRect(rnd(i, 3122) * W, rnd(i, 3123) * H, 1.5, 1.5); }
+  const g = x.createRadialGradient(960, 540, 420, 960, 540, 1250); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(40,35,30,.16)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  return (hvPaperCv = cv);
+}
+function hvSkyImg() { // deep blue sky with soft clouds, drawn once (a little wider than the screen so it can drift)
+  if (hvSkyCv) return hvSkyCv;
+  const SW = W + 240, cv = document.createElement('canvas'); cv.width = SW; cv.height = H; const x = cv.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1E4FC4'); g.addColorStop(0.55, '#3F7BDB'); g.addColorStop(1, '#8DB9EC'); x.fillStyle = g; x.fillRect(0, 0, SW, H);
+  const puff = (cx, cy, r, a) => { const rg = x.createRadialGradient(cx, cy, 0, cx, cy, r); rg.addColorStop(0, `rgba(255,255,255,${a})`); rg.addColorStop(0.55, `rgba(255,255,255,${a * 0.75})`); rg.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = rg; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill(); };
+  [[260, 930, 1.0], [700, 1010, 0.9], [1250, 980, 0.8], [1800, 940, 1.0], [1500, 260, 0.45], [420, 300, 0.35], [2000, 380, 0.4]].forEach(([cx, cy, sc], k) => {
+    for (let i = 0; i < 46; i++) { const ang = rnd(i + k * 50, 3131) * Math.PI * 2, dist = rnd(i + k * 50, 3132) * 260 * sc; puff(cx + Math.cos(ang) * dist * 1.6, cy + Math.sin(ang) * dist * 0.55, (60 + rnd(i + k * 50, 3133) * 110) * sc, 0.35 + 0.35 * rnd(i + k * 50, 3134)); }
+  });
+  return (hvSkyCv = cv);
+}
+function hvScanImg() { if (hvLineCv) return hvLineCv; const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d'); x.fillStyle = 'rgba(0,0,0,.075)'; for (let y = 0; y < H; y += 4) x.fillRect(0, y, W, 1.6); return (hvLineCv = cv); }
+function hvPaper(c) { bg(c, HV.paper); c.drawImage(hvPaperImg(), 0, 0, W, H); }
+function hvLines(c, str, cx, cy, px, lh, col, t, start, key, o = {}) { // handwritten lines that appear one by one; moved / resized together
+  const ls = (str || '').split('\n'); if (!str) return; const st = key ? getStyle(key) : DEF, gap = o.gap == null ? 0.55 : o.gap;
+  c.save(); c.translate(cx + st.x, cy + st.y); c.scale(st.s, st.s); c.font = withFont(o.font || HVH(px), st.f); c.textAlign = o.align || 'center'; c.textBaseline = 'middle'; c.fillStyle = st.c || col;
+  if (o.shadow) { c.shadowColor = o.shadow; c.shadowBlur = 12 * R.S; }
+  let mw = 0; const y0 = -(ls.length - 1) * lh / 2, a0 = c.globalAlpha;
+  ls.forEach((l, i) => { mw = Math.max(mw, c.measureText(l).width); const a = fade(t, start + i * gap, 0.8); if (!l || a <= 0.001) return; c.globalAlpha = a0 * a; c.fillText(l, 0, y0 + i * lh + 8 * (1 - a)); });
+  c.restore();
+  if (key) { const al = o.align || 'center', l = al === 'left' ? 0 : al === 'right' ? -mw : -mw / 2; addHit({ type: 'text', key, x: cx + st.x + (l - 10) * st.s, y: cy + st.y + (y0 - px * 0.7) * st.s, w: (mw + 20) * st.s, h: ((ls.length - 1) * lh + px * 1.4) * st.s }); }
+}
+function hvVHS(c, s, t, d, o = {}) { // home-video look: warm faded colour, scan lines, a little tape noise, PLAY / date stamp
+  c.save(); c.globalCompositeOperation = 'soft-light'; c.fillStyle = 'rgba(233,194,140,.55)'; c.fillRect(0, 0, W, H); c.restore();
+  c.save(); c.globalCompositeOperation = 'screen'; c.fillStyle = 'rgba(40,32,26,.10)'; c.fillRect(0, 0, W, H); c.restore();
+  c.drawImage(hvScanImg(), 0, 0, W, H);
+  const fr = Math.floor(t * 12); c.fillStyle = 'rgba(255,255,255,.28)'; for (let i = 0; i < 70; i++) c.fillRect(rnd(i + fr * 70, 3141) * W, rnd(i + fr * 70, 3142) * H, 2 + rnd(i, 3143) * 10, 1.4);
+  const band = (t * 0.23 + rnd(s.id ? s.id.length : 1, 3144)) % 1; if (band < 0.16) { const y = H * (0.78 + band * 1.2); c.fillStyle = 'rgba(255,255,255,.06)'; c.fillRect(0, y, W, 22); for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(255,255,255,${0.15 + 0.25 * rnd(i + fr, 3145)})`; c.fillRect(rnd(i + fr * 40, 3146) * W, y + rnd(i, 3147) * 22, 6 + rnd(i, 3148) * 40, 2); } }
+  const g = c.createRadialGradient(960, 540, 380, 960, 540, 1150); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.42)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  const mono = F.mono(64), sh = { shadow: 'rgba(0,0,0,.6)', blur: 6, sp: 3 };
+  if (o.play !== false && s.opts.play) { const a = t < 3 ? 1 : fade(-t, -3.6, 0.6); txt(c, 'PLAY ▶', 110, 110, mono, '#FFFFFF', a, { ...sh, align: 'left', k: 'playTag' }); }
+  const stp = fill(s.texts.stamp || ''); if (stp) txt(c, stp, W - 110, H - 100, mono, '#FFF4DE', fade(t, 0.3, 0.5), { ...sh, align: 'right', k: 'stamp' });
+}
+const HV_PHOTO_OPTS = [['vhs', '홈비디오 느낌 (주사선·날짜)', true], ['play', 'PLAY ▶ 표시', false], ['bw', '흑백', false]];
+const HV_STAMP = ['stamp', '오른쪽 아래 날짜 (비워도 돼요)', ''];
+Object.assign(LAYOUTS, {
+  hvplay: {
+    name: '홈비디오 PLAY 화면 (파란 화면 → 사진·영상, 넣지 않으면 파란 화면만)', slots: 1, weight: 4,
+    fields: [['tl', '왼쪽 위', 'PLAY ▶'], ['bl', '왼쪽 아래', 'SP'], HV_STAMP], opts: [['bw', '흑백', false]], cap: () => [960, 1000, 'photo'],
+    draw(c, s, t, d) {
+      const has = !!(s.media[0] && s.media[0].id), blue = has ? Math.min(2.2, d * 0.45) : d + 1;
+      if (t < blue) {
+        bg(c, HV.blue); const mono = F.mono(78), o = { sp: 4, shadow: 'rgba(0,0,0,.25)', blur: 4 };
+        txt(c, fill(s.texts.tl), 150, 150, mono, '#FFFFFF', 1, { ...o, align: 'left', k: 'tl' });
+        txt(c, fill(s.texts.bl), 150, H - 150, mono, '#FFFFFF', 1, { ...o, align: 'left', k: 'bl' });
+        const T = Math.max(0, t - 0.4), p2 = n => String(Math.floor(n)).padStart(2, '0'); txt(c, `0:${p2(T / 60)}:${p2(T % 60)}`, W - 150, H - 150, mono, '#FFFFFF', 1, { ...o, align: 'right' });
+        c.drawImage(hvScanImg(), 0, 0, W, H);
+        const nz = clamp((t - (blue - 0.35)) / 0.35); if (has && nz > 0) { const fr = Math.floor(t * 30); c.fillStyle = `rgba(0,0,0,${0.5 * nz})`; c.fillRect(0, 0, W, H); for (let i = 0; i < 900; i++) { const v = Math.floor(255 * rnd(i + fr * 900, 3151)); c.fillStyle = `rgba(${v},${v},${v},${0.8 * nz})`; c.fillRect(rnd(i + fr * 900, 3152) * W, rnd(i + fr * 900, 3153) * H, 6 + rnd(i, 3154) * 50, 3); } }
+        return;
+      }
+      bg(c, '#000'); const tt = t - blue; cover(c, s, 0, 0, 0, W, H, t, { bw: s.opts.bw, dark: true, zoom: kb(tt, d - blue, 0.04) });
+      hvVHS(c, s, tt, d - blue, { play: false });
+      const mono = F.mono(64); if ((tt % 1.2) < 0.8) txt(c, 'PLAY ▶', 110, 110, mono, '#FFFFFF', 1, { sp: 3, shadow: 'rgba(0,0,0,.6)', blur: 6, align: 'left' });
+      const nz = 1 - clamp(tt / 0.3); if (nz > 0) { const fr = Math.floor(t * 30); for (let i = 0; i < 600; i++) { const v = Math.floor(255 * rnd(i + fr * 600, 3155)); c.fillStyle = `rgba(${v},${v},${v},${0.7 * nz})`; c.fillRect(rnd(i + fr * 600, 3156) * W, rnd(i + fr * 600, 3157) * H, 6 + rnd(i, 3158) * 50, 3); } }
+    }
+  },
+  hvsky: {
+    name: '하늘 오프닝 (구름 + 손글씨 Wedding day, 사진을 넣으면 사진 위에)', slots: 1, weight: 6,
+    fields: [['names', '이름', '{GROOM} & {BRIDE}'], ['title', '큰 손글씨', 'Wedding day'], ['date', '날짜', '{DATE}']], opts: [['vhs', '홈비디오 느낌 (주사선)', true]], cap: () => [960, 1000, 'photo'],
+    draw(c, s, t, d) {
+      const has = !!(s.media[0] && s.media[0].id); bg(c, '#3F7BDB');
+      if (has) cover(c, s, 0, 0, 0, W, H, t, { dark: true, zoom: kb(t, d, 0.05) }); else c.drawImage(hvSkyImg(), -240 * clamp(t / Math.max(d, 1)), 0, W + 240, H);
+      if (s.opts.vhs) { c.drawImage(hvScanImg(), 0, 0, W, H); const fr = Math.floor(t * 12); c.fillStyle = 'rgba(255,255,255,.25)'; for (let i = 0; i < 50; i++) c.fillRect(rnd(i + fr * 50, 3161) * W, rnd(i + fr * 50, 3162) * H, 2 + rnd(i, 3163) * 10, 1.4); }
+      const sh = { shadow: 'rgba(20,40,90,.45)', blur: 10 };
+      txt(c, fill(s.texts.names), 960, 440, HVH(78), '#FFFFFF', fade(t, 0.5, 0.9), { ...sh, k: 'names', sp: 4 });
+      const title = fill(s.texts.title), p = clamp((t - 1.0) / 1.6); // written from left to right
+      if (title && p > 0) { const st = getStyle('title'); c.save(); c.font = withFont(HVH(190), st.f); const w = c.measureText(title).width * st.s; c.beginPath(); c.rect(960 + st.x - w / 2 - 40, 0, (w + 80) * p, H); c.clip(); txt(c, title, 960, 590, HVH(190), '#FFFFFF', 1, { ...sh, k: 'title' }); c.restore(); }
+      txt(c, fill(s.texts.date), 960, 730, HVH(60), '#FFFFFF', fade(t, 2.4, 0.8), { ...sh, k: 'date', sp: 3 });
+      const end = clamp((t - (d - 0.6)) / 0.6); if (end > 0) { c.fillStyle = `rgba(255,255,255,${0.9 * end})`; c.fillRect(0, 0, W, H); }
+    }
+  },
+  hvtext: {
+    name: '구겨진 종이 위 손글씨 자막 (한 줄씩 나타나요)', slots: 0, weight: 5.5,
+    fields: [['text', '손글씨 자막', '서로 다른 삶을 살며\n멋진 어른으로 자라', true]], opts: [['gray', '회색 화면 (종이 무늬 없이)', false]], cap: () => [960, 1000, 'light'],
+    draw(c, s, t, d) {
+      if (s.opts.gray) { bg(c, '#C9C8C4'); c.drawImage(hvScanImg(), 0, 0, W, H); } else hvPaper(c);
+      const ls = fill(s.texts.text).split('\n'); hvLines(c, fill(s.texts.text), 960, 540, 84, 112, HV.ink, t, 0.5, 'text', { gap: Math.min(0.9, Math.max(0.4, (d - 2.5) / Math.max(1, ls.length))) });
+    }
+  },
+  hvdates: {
+    name: '부모님 결혼 날짜 + 이름 (종이 위 두 칸)', slots: 0, weight: 6,
+    fields: [['l1', '왼쪽 머리말 (비워도 돼요)', ''], ['d1', '왼쪽 날짜', '1990.05.20.'], ['n1', '왼쪽 이름', '신랑 김○○\n신부 이○○', true], ['l2', '오른쪽 머리말 (비워도 돼요)', ''], ['d2', '오른쪽 날짜', '1999.12.09.'], ['n2', '오른쪽 이름', '신랑 박○○\n신부 강○○', true]],
+    opts: [], cap: () => [960, 1000, 'light'],
+    draw(c, s, t, d) {
+      hvPaper(c);
+      [[560, '1', 0.4], [1360, '2', 0.9]].forEach(([x, k, st0]) => {
+        txt(c, fill(s.texts['l' + k]), x, 330, HVH(52), HV.sub, fade(t, st0, 0.7), { k: 'l' + k });
+        const dt = fill(s.texts['d' + k]), a = fade(t, st0 + 0.2, 0.7);
+        if (dt && a > 0) { const stl = getStyle('d' + k); c.save(); c.font = withFont(HVS(46), stl.f); const w = c.measureText(dt).width * stl.s; c.globalAlpha *= a; c.strokeStyle = 'rgba(58,57,54,.55)'; c.lineWidth = 1.6; c.strokeRect(x + stl.x - w / 2 - 22, 430 + stl.y - 42 * stl.s, w + 44, 84 * stl.s); c.restore(); }
+        txt(c, dt, x, 432, HVS(46), HV.ink, a, { k: 'd' + k });
+        hvLines(c, fill(s.texts['n' + k]), x, 640, 74, 100, HV.ink, t, st0 + 0.9, 'n' + k, { gap: 0.3 });
+      });
+    }
+  },
+  hvname: {
+    name: '아들·딸 소개 (이름 칸 + 생일·MBTI, 오른쪽을 비우면 가운데 한 명)', slots: 0, weight: 6,
+    fields: [['r1', '왼쪽 머리말', '아들'], ['nm1', '왼쪽 이름', '{신랑}'], ['sub1', '왼쪽 아래 글', '1996.01.01\nISTJ', true], ['r2', '오른쪽 머리말', '딸'], ['nm2', '오른쪽 이름', '{신부}'], ['sub2', '오른쪽 아래 글', '1996.01.01\nENFP', true]],
+    opts: [], cap: () => [960, 1000, 'light'],
+    draw(c, s, t, d) {
+      hvPaper(c); const two = !!fill(s.texts.nm2), cols = two ? [[560, '1', 0.4], [1360, '2', 1.0]] : [[960, '1', 0.4]];
+      cols.forEach(([x, k, st0]) => {
+        txt(c, fill(s.texts['r' + k]), x, 330, HVH(64), HV.sub, fade(t, st0, 0.7), { k: 'r' + k });
+        const nm = fill(s.texts['nm' + k]), a = fade(t, st0 + 0.3, 0.7);
+        if (nm && a > 0) { const stl = getStyle('nm' + k); c.save(); c.font = withFont(HVS(76), stl.f); setSpacing(c, 8); const w = c.measureText(nm).width * stl.s; c.globalAlpha *= a; c.strokeStyle = 'rgba(58,57,54,.55)'; c.lineWidth = 1.8; c.strokeRect(x + stl.x - w / 2 - 30, 455 + stl.y - 62 * stl.s, w + 60, 124 * stl.s); c.restore(); }
+        txt(c, nm, x, 457, HVS(76), HV.ink, a, { k: 'nm' + k, sp: 8 });
+        hvLines(c, fill(s.texts['sub' + k]), x, 680, 70, 96, HV.ink, t, st0 + 1.0, 'sub' + k, { gap: 0.4 });
+      });
+    }
+  },
+  hvsplit: {
+    name: '화면을 반씩 채우는 사진 두 장 (+ 손글씨, 1장이면 가득)', slots: 2, weight: 6,
+    fields: [['w1', '왼쪽 사진 손글씨', ''], ['w2', '오른쪽 사진 손글씨', ''], ['word', '가운데 아래 손글씨', ''], HV_STAMP],
+    opts: [['seq', '오른쪽 사진이 조금 뒤에 나와요', false], ...HV_PHOTO_OPTS], cap: () => [960, 1000, 'photo'],
+    draw(c, s, t, d) {
+      bg(c, '#000'); const n = autoN(s, 2), z = kb(t, d, 0.04), sh = { shadow: 'rgba(0,0,0,.7)' };
+      if (n <= 1) cover(c, s, 0, 0, 0, W, H, t, { bw: s.opts.bw, dark: true, zoom: z });
+      else {
+        cover(c, s, 0, 0, 0, W / 2, H, t, { bw: s.opts.bw, dark: true, zoom: z });
+        const ra = s.opts.seq ? fade(t, d * 0.42, 0.7) : 1; if (ra > 0) { c.save(); c.globalAlpha *= ra; cover(c, s, 1, W / 2, 0, W / 2, H, t, { bw: s.opts.bw, dark: true, zoom: z }); c.restore(); }
+      }
+      if (s.opts.vhs) hvVHS(c, s, t, d);
+      hvLines(c, fill(s.texts.w1), n <= 1 ? 960 : 480, 930, 70, 90, '#FFFFFF', t, 0.7, 'w1', sh);
+      hvLines(c, fill(s.texts.w2), 1440, 930, 70, 90, '#FFFFFF', t, s.opts.seq ? d * 0.42 + 0.5 : 1.0, 'w2', sh);
+      hvLines(c, fill(s.texts.word), 960, 930, 76, 96, '#FFFFFF', t, 0.8, 'word', sh);
+    }
+  },
+  hvtri: {
+    name: '세로로 나란한 사진 세 장 (화면 가득 + 손글씨)', slots: 3, weight: 6,
+    fields: [['word', '가운데 아래 손글씨', ''], HV_STAMP], opts: HV_PHOTO_OPTS, cap: () => [960, 1000, 'photo'],
+    draw(c, s, t, d) {
+      bg(c, '#000'); const n = autoN(s, 3), w = W / n;
+      for (let i = 0; i < n; i++) { const a = fade(t, i * 0.25, 0.6); if (a <= 0) continue; c.save(); c.globalAlpha *= a; cover(c, s, i, i * w, 0, w, H, t, { bw: s.opts.bw, dark: true, zoom: kb(t, d, 0.04) }); c.restore(); }
+      if (s.opts.vhs) hvVHS(c, s, t, d);
+      hvLines(c, fill(s.texts.word), 960, 930, 76, 96, '#FFFFFF', t, 1.0, 'word', { shadow: 'rgba(0,0,0,.7)' });
+    }
+  },
+  hvfull: {
+    name: '화면 가득 사진·영상 한 장 (+ 손글씨)', slots: 1, weight: 6,
+    fields: [['word', '손글씨', '', true], HV_STAMP], opts: HV_PHOTO_OPTS, cap: () => [960, 1000, 'photo'],
+    draw(c, s, t, d) {
+      bg(c, '#000'); cover(c, s, 0, 0, 0, W, H, t, { bw: s.opts.bw, dark: true, zoom: kb(t, d, 0.05) });
+      if (s.opts.vhs) hvVHS(c, s, t, d);
+      hvLines(c, fill(s.texts.word), 960, 900, 80, 100, '#FFFFFF', t, 0.8, 'word', { shadow: 'rgba(0,0,0,.7)' });
+    }
+  },
+  hvend: {
+    name: '홈비디오 엔딩 (사진 + 손글씨 인사 + 이름, 끝에 어두워져요)', slots: 1, weight: 9,
+    fields: [['text', '인사', '오늘 소중한 분들과\n함께 할 수 있어 영광입니다.', true], ['sign', '이름', '{신랑} 그리고 {신부} 드림'], HV_STAMP], opts: [['vhs', '홈비디오 느낌 (주사선·날짜)', true], ['bw', '흑백', false]], cap: () => [960, 1000, 'photo'],
+    draw(c, s, t, d) {
+      bg(c, '#000'); cover(c, s, 0, 0, 0, W, H, t, { bw: s.opts.bw, dark: true, zoom: 1.08 - 0.06 * clamp(t / d) });
+      c.fillStyle = `rgba(0,0,0,${0.42 * fade(t, 0.8, 1.2)})`; c.fillRect(0, 0, W, H);
+      if (s.opts.vhs) hvVHS(c, s, t, d, { play: false });
+      hvLines(c, fill(s.texts.text), 960, 470, 92, 124, '#FFFFFF', t, 1.2, 'text', { shadow: 'rgba(0,0,0,.6)', gap: 0.7 });
+      txt(c, fill(s.texts.sign), 960, 720, HVH(66), '#FFFFFF', fade(t, 3.0, 0.9), { k: 'sign', shadow: 'rgba(0,0,0,.6)', blur: 10 });
+      const end = clamp((t - (d - 1.8)) / 1.6); if (end > 0) { c.fillStyle = `rgba(0,0,0,${ease(end)})`; c.fillRect(0, 0, W, H); }
+    }
+  }
+});
+['hvplay', 'hvsplit', 'hvtri', 'hvfull', 'hvend'].forEach(k => { LAYOUTS[k].bgHidden = true; });
+FIXED_LONG.push('hvend');
+CATS.push(['부모님께 드리는 홈비디오 (고객 요청 11타입)', ['hvplay', 'hvsky', 'hvtext', 'hvdates', 'hvname', 'hvsplit', 'hvtri', 'hvfull', 'hvend']]);
+TEMPLATES.HV = {
+  custom: true, code: '11', name: '부모님께 드리는 홈비디오', desc: '파란 PLAY 화면과 구름 하늘 위 손글씨 "Wedding day"로 시작해, 구겨진 종이 위 손글씨로 부모님 결혼 날짜와 이름, 아들·딸 소개를 하고, 부모님 결혼사진 → 어린 시절 → 연애 사진이 화면을 반씩 채우며 오래된 홈비디오처럼 흘러가요. 감사 인사 엔딩 (약 4분 20초)',
+  tags: ['부모님 감사', '홈비디오(VHS)', '종이 손글씨', '사진 반반 화면'], preview: 1,
+  make: () => {
+    const S = (o = {}) => ['hvsplit', o], Fu = (o = {}) => ['hvfull', o];
+    const list = [
+      ['hvplay', {}, 3], ['hvsky', {}, 6.5],
+      ['hvtext', { texts: { text: '바쁘신 와중에도\n저희의 시작을 함께 해주셔서\n감사합니다.' } }, 6],
+      ['hvdates', {}, 6.5], S({ texts: { stamp: '1990.05.20' } }), S({ texts: { stamp: '1999.12.09' } }),
+      ['hvname', { texts: { r2: '', nm2: '', sub2: '' } }, 6], S(), ['hvname', { texts: { r1: '딸', nm1: '{신부}', sub1: '1996.01.01\nENFP', r2: '', nm2: '', sub2: '' } }, 6], S(),
+      ['hvtext', { texts: { text: '서로 다른 삶을 살며\n멋진 어른으로 자라\n\n두 사람이 만나\n사랑을 시작했습니다.' } }, 7],
+      S(), Fu(), S(), ['hvtri', {}], S(), Fu(), S({ opts: { seq: true } }), S(), Fu(), ['hvtri', {}], S(), S(), Fu(), S(), S({ opts: { seq: true } }), Fu(), S(), ['hvtri', {}], S(), Fu(),
+      ['hvtext', { texts: { text: '키워주신 사랑\n잊지 않고 살겠습니다.' } }, 6], S(), Fu(), S(),
+      ['hvend', {}, 10]
+    ];
+    const sc = mkScenes(list.map(([k, o, w]) => [k, o, w || 6]));
+    const tot = sc.reduce((a, x) => a + x.weight, 0), f = 262 / tot; sc.forEach((x, i) => { x.weight = Math.round(x.weight * f * 100) / 100; if (i) x.tr = 'dissolve'; });
+    return baseProj('HV', sc, { lyricFx: 'hand' });
+  }
+};
 /* ---------------- audio (Web Audio: works with any mp3 the browser can decode) ---------------- */
 let abuf = null, audioName = '', peaks = null, audioBlob = null;
 let actx = null, dest = null, srcNode = null, ctxStart = 0, offStart = 0;
