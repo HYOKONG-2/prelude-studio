@@ -10671,11 +10671,16 @@ Object.assign(LAYOUTS, {
     }
   },
   hvname: {
-    name: '아들·딸 소개 (이름 칸 + 생일·MBTI, 오른쪽을 비우면 가운데 한 명)', slots: 0, weight: 6,
+    name: '아들·딸 소개 (이름 칸 + 생일·MBTI, 오른쪽을 비우면 가운데 한 명 · 사진을 넣으면 왼쪽 사진 + 오른쪽 소개)', slots: 1, weight: 6,
     fields: [['r1', '왼쪽 머리말', '아들'], ['nm1', '왼쪽 이름', '{신랑}'], ['sub1', '왼쪽 아래 글', '1996.01.01\nISTJ', true], ['r2', '오른쪽 머리말', '딸'], ['nm2', '오른쪽 이름', '{신부}'], ['sub2', '오른쪽 아래 글', '1996.01.01\nENFP', true]],
     opts: [], cap: () => [960, 1000, 'light'],
     draw(c, s, t, d) {
-      hvPaper(c); const two = !!fill(s.texts.nm2), cols = two ? [[560, '1', 0.4], [1360, '2', 1.0]] : [[960, '1', 0.4]];
+      hvPaper(c); const pic = !!(s.media[0] && s.media[0].id), two = !pic && !!fill(s.texts.nm2), cols = pic ? [[1440, '1', 0.6]] : two ? [[560, '1', 0.4], [1360, '2', 1.0]] : [[960, '1', 0.4]];
+      if (pic) { // childhood photo fills the left half, a soft shadow where it meets the paper
+        cover(c, s, 0, 0, 0, W / 2, H, t, { dark: true, zoom: kb(t, d, 0.04) });
+        c.save(); c.globalCompositeOperation = 'soft-light'; c.fillStyle = 'rgba(233,194,140,.45)'; c.fillRect(0, 0, W / 2, H); c.restore();
+        const g = c.createLinearGradient(W / 2, 0, W / 2 + 40, 0); g.addColorStop(0, 'rgba(40,35,30,.22)'); g.addColorStop(1, 'rgba(40,35,30,0)'); c.fillStyle = g; c.fillRect(W / 2, 0, 40, H);
+      }
       cols.forEach(([x, k, st0]) => {
         txt(c, fill(s.texts['r' + k]), x, 330, HVH(64), HV.sub, fade(t, st0, 0.7), { k: 'r' + k });
         const nm = fill(s.texts['nm' + k]), a = fade(t, st0 + 0.3, 0.7);
@@ -10714,11 +10719,13 @@ Object.assign(LAYOUTS, {
   },
   hvfull: {
     name: '화면 가득 사진·영상 한 장 (+ 손글씨)', slots: 1, weight: 6,
-    fields: [['word', '손글씨', '', true], HV_STAMP], opts: HV_PHOTO_OPTS, cap: () => [960, 1000, 'photo'],
+    fields: [['word', '손글씨', '', true], ['note', '사진 설명 (맨 아래 작게, 비워도 돼요)', ''], HV_STAMP], opts: HV_PHOTO_OPTS, cap: () => [960, 1000, 'photo'],
     draw(c, s, t, d) {
       bg(c, '#000'); cover(c, s, 0, 0, 0, W, H, t, { bw: s.opts.bw, dark: true, zoom: kb(t, d, 0.05) });
       if (s.opts.vhs) hvVHS(c, s, t, d);
-      hvLines(c, fill(s.texts.word), 960, 900, 80, 100, '#FFFFFF', t, 0.8, 'word', { shadow: 'rgba(0,0,0,.7)' });
+      const note = fill(s.texts.note || ''), wl = fill(s.texts.word).split('\n').length;
+      hvLines(c, fill(s.texts.word), 960, note ? 830 - (wl - 1) * 50 : 900, 80, 100, '#FFFFFF', t, note ? 1.8 : 0.8, 'word', { shadow: 'rgba(0,0,0,.7)' });
+      hvLines(c, note, 960, 975, 62, 80, '#FFFFFF', t, 0.6, 'note', { shadow: 'rgba(0,0,0,.7)' });
     }
   },
   hvend: {
